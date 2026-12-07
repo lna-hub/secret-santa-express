@@ -204,7 +204,18 @@ function norm(raw){
   else if(!s.startsWith('+'))s='+'+s;
   return /^\+\d{8,15}$/.test(s)?s:null;
 }
-const pretty=n=>n.replace(/^(\+\d{2,3})(\d{3})(\d{2})(\d{2})(\d+)$/,'$1 $2 $3 $4 $5');
+const CODES=['212','352','1','31','32','33','41','44'];
+const pretty=n=>{
+  const d=n.slice(1),cc=CODES.find(c=>d.startsWith(c))||d.slice(0,2);let r=d.slice(cc.length);
+  if(cc==='1'&&r.length===10)return `+1 ${r.slice(0,3)} ${r.slice(3,6)} ${r.slice(6)}`;
+  if(cc==='352'&&r.length===9)return `+352 ${r.slice(0,3)} ${r.slice(3,6)} ${r.slice(6)}`;
+  if(cc==='41'&&r.length===9)return `+41 ${r.slice(0,2)} ${r.slice(2,5)} ${r.slice(5,7)} ${r.slice(7)}`;
+  if(cc==='44'&&r.length===10)return `+44 ${r.slice(0,4)} ${r.slice(4)}`;
+  let head=cc==='32'&&r.startsWith('4')?3:r.length%2;
+  const g=[];if(head){g.push(r.slice(0,head));r=r.slice(head)}
+  for(let i=0;i<r.length;i+=2)g.push(r.slice(i,i+2));
+  return '+'+cc+' '+g.join(' ');
+};
 
 function renderPeople(){
   $('cnt').textContent=S.people.length?'· '+S.people.length:'';
