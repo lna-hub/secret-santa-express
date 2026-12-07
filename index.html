@@ -87,9 +87,7 @@ textarea{width:100%;min-height:100px;font:inherit;font-size:16px;border:1.5px so
   <form id="addF" class="row">
     <input id="nm" placeholder="Prénom" autocomplete="off" required>
     <input id="ph" placeholder="0470 12 34 56" inputmode="tel" autocomplete="off">
-    <select id="cc" aria-label="Indicatif pour les numéros en 0" style="flex:0 0 auto;width:auto">
-      <option value="32">+32</option><option value="33">+33</option><option value="352">+352</option><option value="41">+41</option><option value="31">+31</option><option value="1">+1</option><option value="212">+212</option><option value="44">+44</option>
-    </select>
+    <select id="cc" aria-label="Indicatif pour les numéros en 0" style="flex:0 0 auto;width:auto"></select>
     <button class="primary" type="submit" data-t="add">Ajouter</button>
   </form>
   <details><summary data-t="paste">Coller une liste</summary>
@@ -201,17 +199,22 @@ function norm(raw){
   if(!s)return null;
   if(s.startsWith('00'))s='+'+s.slice(2);
   else if(s.startsWith('0'))s='+'+S.cc+s.slice(1);
-  else if(!s.startsWith('+'))s='+'+s;
+  else if(!s.startsWith('+'))s='+'+S.cc+s;
   return /^\+\d{8,15}$/.test(s)?s:null;
 }
-const CODES=['212','352','1','31','32','33','41','44'];
+const COUNTRIES=[['BE','32'],['FR','33'],['AL','355'],['AD','376'],['AT','43'],['BA','387'],['BG','359'],['BY','375'],['CH','41'],['CY','357'],['CZ','420'],['DE','49'],['DK','45'],['EE','372'],['ES','34'],['FI','358'],['GB','44'],['GR','30'],['HR','385'],['HU','36'],['IE','353'],['IS','354'],['IT','39'],['LI','423'],['LT','370'],['LU','352'],['LV','371'],['MC','377'],['MD','373'],['ME','382'],['MK','389'],['MT','356'],['NL','31'],['NO','47'],['PL','48'],['PT','351'],['RO','40'],['RS','381'],['SE','46'],['SI','386'],['SK','421'],['SM','378'],['TR','90'],['UA','380'],['XK','383'],['MA','212'],['CA','1']];
+const flag=iso=>iso==='XK'?'🏳️':String.fromCodePoint(...[...iso].map(c=>127397+c.charCodeAt(0)));
+const CODES=[...new Set(COUNTRIES.map(c=>c[1]))].sort((a,b)=>b.length-a.length);
+document.getElementById('cc').innerHTML=COUNTRIES.map(([iso,c])=>`<option value="${c}">${flag(iso)} +${c}</option>`).join('');
 const pretty=n=>{
   const d=n.slice(1),cc=CODES.find(c=>d.startsWith(c))||d.slice(0,2);let r=d.slice(cc.length);
   if(cc==='1'&&r.length===10)return `+1 ${r.slice(0,3)} ${r.slice(3,6)} ${r.slice(6)}`;
   if(cc==='352'&&r.length===9)return `+352 ${r.slice(0,3)} ${r.slice(3,6)} ${r.slice(6)}`;
   if(cc==='41'&&r.length===9)return `+41 ${r.slice(0,2)} ${r.slice(2,5)} ${r.slice(5,7)} ${r.slice(7)}`;
   if(cc==='44'&&r.length===10)return `+44 ${r.slice(0,4)} ${r.slice(4)}`;
-  let head=cc==='32'&&r.startsWith('4')?3:r.length%2;
+  if(cc==='49')return `+49 ${r.slice(0,3)} ${r.slice(3)}`;
+  if(cc==='39'&&r.length===10)return `+39 ${r.slice(0,3)} ${r.slice(3,6)} ${r.slice(6)}`;
+  let head=(cc==='32'&&r.startsWith('4'))||(cc==='34'&&r.length===9)?3:r.length%2;
   const g=[];if(head){g.push(r.slice(0,head));r=r.slice(head)}
   for(let i=0;i<r.length;i+=2)g.push(r.slice(i,i+2));
   return '+'+cc+' '+g.join(' ');
@@ -305,8 +308,8 @@ function doDraw(){
 }
 
 $('addF').addEventListener('submit',e=>{e.preventDefault();const name=$('nm').value.trim();if(!name)return;
-  S.people.push({id:uid(),name,phone:$('ph').value.trim()});$('nm').value='';$('ph').value='';$('nm').focus();render();save()});
-$('bulkB').addEventListener('click',()=>{$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=l.split(/[,;\t]/);S.people.push({id:uid(),name:m[0].trim(),phone:m.slice(1).join('').trim()})});$('bulk').value='';render();save()});
+  S.people.push({id:uid(),name,phone:norm($('ph').value)||$('ph').value.trim()});$('nm').value='';$('ph').value='';$('nm').focus();render();save()});
+$('bulkB').addEventListener('click',()=>{$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=l.split(/[,;\t]/);{const ph=m.slice(1).join('').trim();S.people.push({id:uid(),name:m[0].trim(),phone:norm(ph)||ph})}});$('bulk').value='';render();save()});
 $('people').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.people=S.people.filter(p=>p.id!==id);render();save()});
 $('exF').addEventListener('submit',e=>{e.preventDefault();const a=$('exA').value,b=$('exB').value;if(!a||!b||a===b)return;
   if(!S.ex.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a)))S.ex.push([a,b]);render();save()});
