@@ -146,6 +146,30 @@ textarea{width:100%;min-height:100px;font:inherit;font-size:16px;border:1.5px so
 </div></section>
 </main>
 
+<style>
+.reveal{max-width:520px;margin:28px auto 48px;padding:0 16px;text-align:center}
+.reveal .card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:28px 20px;box-shadow:0 10px 30px rgba(120,40,30,.08)}
+.reveal h2{font-size:24px;margin-bottom:8px}
+.reveal .who{font-size:clamp(34px,9vw,52px);font-weight:800;color:var(--red);line-height:1.1;margin:10px 0 16px;overflow-wrap:anywhere}
+.reveal .gifbox{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;margin:18px 0 0;background:var(--line)}
+.reveal .gifbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.reveal .info{display:grid;gap:4px;margin-top:8px}
+</style>
+<section id="reveal" class="reveal" hidden>
+  <div class="card">
+    <h2 id="rvHi"></h2>
+    <p id="rvJoke" class="mute"></p>
+    <button id="rvBtn" class="primary" type="button" style="font-size:18px;padding:0 24px;margin-top:10px"></button>
+    <div id="rvRes" hidden>
+      <p id="rvGives" style="margin:16px 0 0"></p>
+      <div id="rvWho" class="who"></div>
+      <div id="rvInfo" class="info"></div>
+      <p id="rvSecret" style="margin-top:14px;font-weight:500"></p>
+      <div id="rvGif" class="gifbox" hidden></div>
+    </div>
+  </div>
+</section>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 
@@ -156,12 +180,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const I18N={
 fr:{tagline:"Le plus pratique des tirages au sort, avec l'historique de l'année précédente",login:'Connexion',pw:'Mot de passe',signin:'Se connecter',logout:'Se déconnecter',participants:'Participants',firstname:'Prénom',cc:'Indicatif pour les numéros en 0',add:'Ajouter',paste:'Coller une liste',exclusions:'Exclusions',p1:'Personne 1',p2:'Personne 2',link:'Lier',noRepeat:"Pas la même personne que l'an dernier",draw:'Tirage',grp:'Nom du groupe',bud:'Budget (ex. 25 €)',dat:"Date de l'échange",yrA:'Année du tirage',gif:"Lien d'un GIF (facultatif, ex. giphy.com/…)",drawB:'Lancer le tirage',redo:'Refaire le tirage',yes:'Oui',no:'Non',send:'Envoi',hist:'Historique (année précédente seulement)',phoneQ:'numéro ?',remove:'Retirer',noDraw:'Pas encore de tirage pour',sent:'envoyés',undo:'annuler',parts:'participants',del:'Supprimer',sure:'Sûr ?',yrOpt:'Tirage',noHist:'Aucun tirage enregistré.',errMin:'Il faut au moins 3 participants.',errDup:'Deux prénoms identiques : ajoutez une initiale.',errNone:'Aucun tirage possible avec ces règles. Retirez une exclusion ou décochez une option.',loginErr:'Email ou mot de passe incorrect.',
  loading:'Chargement…',sOnline:'Enregistré en ligne',sErr:'Erreur de sauvegarde en ligne (copie locale gardée)',sReadErr:'Lecture en ligne impossible, copie locale affichée',sLocalMode:'Mode local : Supabase non configuré',sAccount:'Enregistré dans votre compte',sAccountYears:"Enregistré dans votre compte, d'année en année",sDevice:'Enregistré sur cet appareil',sDeviceOnly:'Enregistré sur cet appareil seulement',
- hi:'Coucou {n} !',scroll:'Fais défiler vers le bas pour découvrir ta personne ⬇️',gives:'Tu offres un cadeau à : *{t}* 🎁',budget:'Budget : ',exch:'Échange : ',secret:"Chut, c'est secret 🤫",
- jokes:["Le Père Noël a délégué, et c'est toi qui t'y colles 🎅",'Les lutins ont parlé. Aucune réclamation acceptée 🧝','Rudolph a fait le tirage avec son nez. Résultat ci-dessous 🦌','Rappel : les chaussettes sont interdites. Sauf si elles sont vraiment drôles 🧦','Le traîneau est chargé, il ne manque plus que ton cadeau 🛷',"Mission top secrète. Ce message ne s'autodétruira pas, mais toi tu te tais 🤐","Les rennes sont en grève, c'est toi qui livres cette année 🦌📦",'Le Grinch a essayé de truquer le tirage. Il a échoué 💚']},
+ hi:'Coucou {n} !',link:'Découvre à qui tu offres un cadeau ici :',rvBtn:'Découvrir ma personne',rvGives:'Tu offres un cadeau à',rvBad:'Ce lien est incomplet. Demande-le à nouveau à l\'organisatrice.',budget:'Budget : ',exch:'Échange : ',secret:"Chut, c'est secret !",
+ jokes:["Le Père Noël a délégué, et c'est toi qui t'y colles",'Les lutins ont parlé. Aucune réclamation acceptée','Rudolph a fait le tirage avec son nez. Résultat ci-dessous','Rappel : les chaussettes sont interdites. Sauf si elles sont vraiment drôles','Le traîneau est chargé, il ne manque plus que ton cadeau',"Mission top secrète. Ce message ne s'autodétruira pas, mais toi tu te tais","Les rennes sont en grève, c'est toi qui livres cette année",'Le Grinch a essayé de truquer le tirage. Il a échoué']},
 en:{tagline:"The easiest Secret Santa draw, with last year's history built in",login:'Sign in',pw:'Password',signin:'Sign in',logout:'Sign out',participants:'Participants',firstname:'First name',cc:'Country code for numbers starting with 0',add:'Add',paste:'Paste a list',exclusions:'Exclusions',p1:'Person 1',p2:'Person 2',link:'Link',noRepeat:'Not the same person as last year',draw:'Draw',grp:'Group name',bud:'Budget (e.g. €25)',dat:'Exchange date',yrA:'Draw year',gif:'GIF link (optional, e.g. giphy.com/…)',drawB:'Run the draw',redo:'Redo the draw for',yes:'Yes',no:'No',send:'Send',hist:'History (last year only)',phoneQ:'number?',remove:'Remove',noDraw:'No draw yet for',sent:'sent',undo:'undo',parts:'participants',del:'Delete',sure:'Sure?',yrOpt:'Draw',noHist:'No draw saved.',errMin:'You need at least 3 participants.',errDup:'Two identical names: add an initial.',errNone:'No valid draw with these rules. Remove an exclusion or untick an option.',loginErr:'Wrong email or password.',
  loading:'Loading…',sOnline:'Saved online',sErr:'Online save failed (local copy kept)',sReadErr:'Could not read online data, showing local copy',sLocalMode:'Local mode: Supabase not configured',sAccount:'Saved to your account',sAccountYears:'Saved to your account, year after year',sDevice:'Saved on this device',sDeviceOnly:'Saved on this device only',
- hi:'Hi {n}!',scroll:'Scroll down to find out who you got ⬇️',gives:"You're buying a gift for: *{t}* 🎁",budget:'Budget: ',exch:'Exchange: ',secret:"Shh, it's a secret 🤫",
- jokes:['Santa delegated, and you drew the short straw 🎅','The elves have spoken. No complaints accepted 🧝','Rudolph ran the draw with his nose. Result below 🦌','Reminder: socks are banned. Unless they are really funny 🧦','The sleigh is loaded, it only needs your gift 🛷',"Top secret mission. This message won't self-destruct, but you keep quiet 🤐","The reindeer are on strike, you're delivering this year 🦌📦",'The Grinch tried to rig the draw. He failed 💚']}};
+ hi:'Hi {n}!',link:'Find out who you are buying a gift for here:',rvBtn:'Reveal my person',rvGives:"You're buying a gift for",rvBad:'This link is incomplete. Ask the organiser to send it again.',budget:'Budget: ',exch:'Exchange: ',secret:"Shh, it's a secret!",
+ jokes:['Santa delegated, and you drew the short straw','The elves have spoken. No complaints accepted','Rudolph ran the draw with his nose. Result below','Reminder: socks are banned. Unless they are really funny','The sleigh is loaded, it only needs your gift',"Top secret mission. This message won't self-destruct, but you keep quiet","The reindeer are on strike, you're delivering this year",'The Grinch tried to rig the draw. He failed']}};
 let LANG=(()=>{try{const l=localStorage.getItem('santa-lang');if(l==='fr'||l==='en')return l}catch(e){}return /^fr/i.test(navigator.language||'')?'fr':'en'})();
 const t=k=>(I18N[LANG]||I18N.fr)[k]??k;
 let syncK='loading';
@@ -177,7 +201,7 @@ function applyLang(){
 }
 const KEY='secret-santa-v2';
 const thisYear=new Date().getFullYear();
-const blank=()=>({people:[],ex:[],cc:'32',noRecip:false,noRepeat:true,grp:'',bud:'',dat:'',year:thisYear,history:{},sent:{},gifSet:true,gif:'https://giphy.com/gifs/AWBiy0I3U456uGb9DD'});
+const blank=()=>({people:[],ex:[],cc:'32',noRecip:false,noRepeat:true,grp:'',bud:'',dat:'',year:thisYear,history:{},sent:{},gifSet:true,gif:'https://giphy.com/gifs/TheMidwestHub-shh-midwesthub-midwesthubtv-AWBiy0I3U456uGb9DD'});
 let S=blank(),sb=null,uidAuth=null,saveT=null;
 const XK='santa';
 const enc=t=>'x:'+btoa(Array.from(new TextEncoder().encode(t),(b,i)=>String.fromCharCode(b^XK.charCodeAt(i%XK.length))).join(''));
@@ -185,9 +209,9 @@ const dec=t=>String(t).startsWith('x:')?new TextDecoder().decode(Uint8Array.from
 const key=n=>String(n).trim().toLowerCase();
 const uid=()=>Math.random().toString(36).slice(2,9);
 const byId=id=>S.people.find(p=>p.id===id);
-const GIF='https://giphy.com/gifs/AWBiy0I3U456uGb9DD';
+const GIF='https://giphy.com/gifs/TheMidwestHub-shh-midwesthub-midwesthubtv-AWBiy0I3U456uGb9DD';
 const fix=d=>{const b=blank();d=d&&typeof d==='object'?d:{};for(const k in b)if(d[k]===undefined)d[k]=b[k];
-  (d.people||[]).forEach(x=>{const ph=String(x.phone||'');if(ph&&!ph.trim().startsWith('+')){const n=norm(ph,d.cc);if(n)x.phone=n}});if(!d.gifSet){d.gif=d.gif||GIF;d.gifSet=true}return d};
+  (d.people||[]).forEach(x=>{const ph=String(x.phone||'');if(ph&&!ph.trim().startsWith('+')){const n=norm(ph,d.cc);if(n)x.phone=n}});if(!d.gifSet){d.gif=d.gif||GIF;d.gifSet=true}if(d.gif==='https://giphy.com/gifs/AWBiy0I3U456uGb9DD')d.gif=GIF;return d};
 
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -231,16 +255,16 @@ function renderPeople(){
   $('ex').innerHTML=S.ex.map(([a,b],i)=>`<li class="tag"><span class="n">${esc(byId(a).name)} ↔ ${esc(byId(b).name)}</span><button class="x" data-unex="${i}" aria-label="${esc(t('remove'))}">×</button></li>`).join('');
 }
 
+const b64u=str=>btoa(Array.from(new TextEncoder().encode(str),(b,i)=>String.fromCharCode(b^XK.charCodeAt(i%XK.length))).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=tok=>{let b=tok.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return new TextDecoder().decode(Uint8Array.from(atob(b),(c,i)=>c.charCodeAt(0)^XK.charCodeAt(i%XK.length)))};
+const gifId=u=>{const m=String(u||'').trim().match(/giphy\.com\/(?:gifs|media|embed)\/(?:v1\.[^/]+\/)?([^/?#]+)/i);if(!m)return '';const seg=m[1].split('-').pop();return /^[A-Za-z0-9]{6,}$/.test(seg)?seg:''};
+function revealLink(giver,target){
+  const o={g:giver,t:target,y:S.year,l:LANG};
+  if(S.grp)o.n=S.grp;if(S.bud)o.b=S.bud;if(S.dat)o.d=S.dat;const gi=gifId(S.gif);if(gi)o.f=gi;
+  return location.origin+location.pathname+'#r='+b64u(JSON.stringify(o));
+}
 function message(giver,target,i){
-  const L=[`🎄✨ Secret Santa${S.grp?' '+S.grp:''} ${S.year} ✨🎄`,t('hi').replace('{n}',giver),t('jokes')[(i+S.year)%8],'',t('scroll')];
-  for(let i=0;i<24;i++)L.push('.');
-  L.push(t('gives').replace('{t}',target));
-  if(S.bud)L.push(t('budget')+S.bud);
-  if(S.dat)L.push(t('exch')+S.dat);
-  L.push('',t('secret'));
-  let g=(S.gif||'').trim();if(g&&!/^https?:\/\//.test(g))g='https://'+g;
-  if(/^https?:\/\/[^\s.]+\.\S+$/.test(g))L.push('',g);
-  return L.join('\n');
+  return [`*Secret Santa${S.grp?' '+S.grp:''} ${S.year}*`,t('hi').replace('{n}',giver),t('jokes')[(i+S.year)%8],'',t('link'),revealLink(giver,target),'',t('secret')].join('\n');
 }
 
 function renderSend(){
@@ -333,7 +357,25 @@ $('hist').addEventListener('click',e=>{const y=e.target.dataset.dely;if(!y)retur
   if(e.target.dataset.sure){delete S.history[y];delete S.sent[y];render();save()}
   else{e.target.dataset.sure='1';e.target.textContent=t('sure');e.target.style.width='auto';e.target.style.fontSize='14px'}});
 
-document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem('santa-lang',LANG)}catch(e){}render()}));
+let RV=null;
+if(location.hash.startsWith('#r=')){try{RV=JSON.parse(unb64u(location.hash.slice(3)))}catch(e){RV={}}}
+function renderReveal(){
+  $('rvHi').textContent=RV&&RV.g?t('hi').replace('{n}',RV.g):'';
+  $('rvJoke').textContent=RV&&RV.t?`Secret Santa${RV.n?' '+RV.n:''} ${RV.y||''}`:t('rvBad');
+  $('rvBtn').textContent=t('rvBtn');$('rvBtn').hidden=!(RV&&RV.t)||!$('rvRes').hidden;
+  if(!RV||!RV.t)return;
+  $('rvGives').textContent=t('rvGives');$('rvWho').textContent=RV.t;
+  $('rvInfo').innerHTML=(RV.b?'<div>'+esc(t('budget')+RV.b)+'</div>':'')+(RV.d?'<div>'+esc(t('exch')+RV.d)+'</div>':'');
+  $('rvSecret').textContent=t('secret');
+}
+if(RV){
+  if(RV.l==='fr'||RV.l==='en')LANG=RV.l;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;applyLang();renderReveal()}));
+  $('login').hidden=true;$('app').hidden=true;$('reveal').hidden=false;$('sync').hidden=true;
+  $('rvBtn').addEventListener('click',()=>{$('rvRes').hidden=false;$('rvBtn').hidden=true;
+    if(RV.f&&/^[A-Za-z0-9]+$/.test(RV.f)){const fr=document.createElement('iframe');fr.src='https://giphy.com/embed/'+RV.f;fr.title='GIF';fr.allow='autoplay';$('rvGif').appendChild(fr);$('rvGif').hidden=false}});
+  applyLang();renderReveal();
+}else{
 try{const l=JSON.parse(localStorage.getItem(KEY));if(l)S=fix(l)}catch(e){}
 applyLang();
 const C=window.SANTA_CONFIG||{};C.key=C.publishableKey||C.anonKey;
@@ -356,6 +398,8 @@ if(!C.url||!C.key||/VOTRE/.test(C.url+C.key)||!window.supabase){
     if(error){$('lerr').textContent=t('loginErr');return}
     $('pw').value='';loadRemote(data.user)});
   $('logout').addEventListener('click',async()=>{await sb.auth.signOut();uidAuth=null;S=blank();try{localStorage.removeItem(KEY)}catch(e){}show('login')});
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem('santa-lang',LANG)}catch(e){}render()}));
 }
 }
 </script>
