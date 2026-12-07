@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa express</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festive, terse, a tool used in five minutes
+   IDEA: a stack of gift tags, one per friend
+   PICTURE: the working list of tags itself under a ribbon header
+   COLOUR and TYPE: cranberry, fir green, gold accent; Rubik
+   LAYOUT: one compact column of four steps, big touch targets */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#15110f);--card:light-dark(#fff,#211a17);--ink:light-dark(#1d1714,#f4ece4);--mute:light-dark(#6d625b,#b3a69c);--line:light-dark(#e8ddd2,#3a2f29);--red:light-dark(#a8182a,#e2485a);--fir:light-dark(#1f4d3a,#5fb38c);--gold:#d9a441;--wa:#1f8f4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:500}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
+.mute{color:var(--mute);font-size:14px}
+.err{color:var(--red);font-weight:500;margin-top:10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:22px 0 30px;position:relative}
+.top h1{font-size:clamp(30px,6vw,42px);font-weight:800;display:flex;align-items:center;gap:12px}
+.top svg{width:42px;height:42px;flex:none}
+.ribbon{position:absolute;inset:auto 0 0 0;height:10px;background:repeating-linear-gradient(135deg,var(--gold) 0 12px,#fff 12px 24px)}
+.lang{position:absolute;top:12px;right:max(4vw,14px);display:flex;gap:4px}.lang button{min-height:34px;padding:0 10px;font-size:14px;background:transparent;border-color:rgba(255,255,255,.45);color:#fff}.lang button[aria-pressed=true]{background:#fff;color:var(--red)}
+.top h1{padding-right:96px}
+.tagline{margin:6px 0 0;opacity:.92;font-size:16px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="lang" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div>
+    <h1><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="18" y="46" width="84" height="64" rx="6" fill="#fff"/><rect x="12" y="34" width="96" height="20" rx="5" fill="#fff"/><rect x="53" y="34" width="14" height="76" fill="#d9a441"/><path d="M60 34c-10-18-30-16-26-4 3 8 16 6 26 4zm0 0c10-18 30-16 26-4-3 8-16 6-26 4z" fill="none" stroke="#d9a441" stroke-width="7" stroke-linejoin="round"/></svg>Secret Santa Express</h1>
+    <div class="row" style="justify-content:space-between"><p class="tagline" data-t="tagline">Le plus pratique des tirages au sort, avec l'historique de l'année précédente</p><button id="logout" type="button" hidden style="min-height:32px;background:transparent;border-color:rgba(255,255,255,.5);color:#fff;font-size:14px" data-t="logout">Se déconnecter</button></div>
+  </div>
+  <div class="ribbon"></div>
+</header>
+
+<style>
+.login{max-width:380px;margin:40px auto;padding:0 16px;display:grid;gap:10px}
+.login h2{font-size:22px}
+</style>
+<form id="login" class="login" hidden>
+  <h2 data-t="login">Connexion</h2>
+  <input id="em" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+  <button class="primary" type="submit" data-t="signin">Se connecter</button>
+  <div id="lerr" class="err" role="alert"></div>
+</form>
+<main id="app" hidden>
+
+<style>
+.step{padding:22px 0;border-bottom:1px solid var(--line)}
+.step h2{font-size:21px;font-weight:700;display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fir);color:#fff;display:grid;place-items:center;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input,.row>select{flex:1 1 160px}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+.ghost{background:transparent}
+.tags{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.tag{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px}
+.tag::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;border:2px solid var(--gold)}
+.tag .n{font-weight:500;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag .p{color:var(--mute);font-size:14px;white-space:nowrap}
+.bad{color:var(--red)!important}
+.x{min-height:40px;width:40px;padding:0;border:0;background:transparent;color:var(--mute);font-size:22px;line-height:1}
+.chk{display:flex;gap:10px;align-items:center;cursor:pointer;margin-top:12px}
+.chk input{width:22px;min-height:22px;flex:none}
+details{margin-top:10px}summary{cursor:pointer;color:var(--fir);font-weight:500;font-size:14px;min-height:30px}
+textarea{width:100%;min-height:100px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:8px 12px}
+@media(max-width:600px){.tag{flex-wrap:wrap}.tag .p{flex-basis:100%;order:3;padding-left:20px}}
+</style>
+<section class="step"><div class="wrap">
+  <h2><span class="num">1</span><span data-t="participants">Participants</span> <span id="cnt" class="mute"></span></h2>
+  <form id="addF" class="row">
+    <input id="nm" placeholder="Prénom" autocomplete="off" required>
+    <input id="ph" placeholder="0470 12 34 56" inputmode="tel" autocomplete="off">
+    <select id="cc" aria-label="Indicatif pour les numéros en 0" style="flex:0 0 auto;width:auto">
+      <option value="32">+32</option><option value="33">+33</option><option value="352">+352</option><option value="41">+41</option><option value="31">+31</option><option value="1">+1</option><option value="212">+212</option><option value="44">+44</option>
+    </select>
+    <button class="primary" type="submit" data-t="add">Ajouter</button>
+  </form>
+  <details><summary data-t="paste">Coller une liste</summary>
+    <textarea id="bulk" placeholder="Sophie, 0470 11 22 33&#10;Karim, +33 6 12 34 56 78"></textarea>
+    <button id="bulkB" type="button" style="margin-top:8px" data-t="add">Ajouter</button>
+  </details>
+  <ul id="people" class="tags"></ul>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <h2><span class="num">2</span><span data-t="exclusions">Exclusions</span></h2>
+  <form id="exF" class="row">
+    <select id="exA" aria-label="Personne 1"></select>
+    <select id="exB" aria-label="Personne 2"></select>
+    <button class="primary" type="submit" data-t="link">Lier</button>
+  </form>
+  <ul id="ex" class="tags"></ul>
+  <label class="chk"><input id="noRepeat" type="checkbox" checked> <span data-t="noRepeat">Pas la même personne que l'an dernier</span></label>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.err{color:var(--red);font-weight:500;margin-top:10px}
+</style>
+<section class="step"><div class="wrap">
+  <h2><span class="num">3</span><span data-t="draw">Tirage</span></h2>
+  <div class="grid2">
+    <input id="grp" placeholder="Nom du groupe" aria-label="Nom du groupe">
+    <input id="bud" placeholder="Budget (ex. 25 €)" aria-label="Budget">
+    <input id="dat" placeholder="Date de l'échange" aria-label="Date de l'échange">
+    <select id="yr" aria-label="Année du tirage"></select>
+    <input id="gif" placeholder="Lien d'un GIF (facultatif, ex. giphy.com/…)" aria-label="Lien d'un GIF" inputmode="url" style="grid-column:1/-1">
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="drawB" class="primary" type="button" style="font-size:18px;padding:0 22px" data-t="drawB">Lancer le tirage</button>
+    <span id="redoAsk" hidden class="row"><span class="mute"><span data-t="redo">Refaire le tirage</span> <span id="redoY"></span> ?</span><button id="redoYes" class="primary" type="button" data-t="yes">Oui</button><button id="redoNo" type="button" data-t="no">Non</button></span>
+  </div>
+  <div id="err" class="err" role="alert"></div>
+</div></section>
+
+<style>
+.send .tag{padding:8px 8px 8px 14px}
+.send .tag.done{opacity:.55}
+.wa{background:var(--wa);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;border-radius:10px;padding:0 16px;font-weight:500;white-space:nowrap}
+.prog{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:4px 0}.prog i{display:block;height:100%;background:var(--fir);transition:width .3s}
+.empty{padding:18px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;color:var(--mute)}
+.undo{border:0;background:transparent;color:var(--mute);font-size:13px;min-height:36px;padding:0 6px}
+.hist .tag .n{font-weight:400}
+</style>
+<section class="step send" style="border:0"><div class="wrap">
+  <h2><span class="num">4</span><span data-t="send">Envoi</span> <span id="sendY" class="mute"></span></h2>
+  <div id="sendBox"></div>
+  <details class="hist"><summary data-t="hist">Historique (année précédente seulement)</summary><ul id="hist" class="tags"></ul></details>
+  <div id="sync" class="mute" style="margin-top:14px">Chargement…</div>
+</div></section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I18N={
+fr:{tagline:"Le plus pratique des tirages au sort, avec l'historique de l'année précédente",login:'Connexion',pw:'Mot de passe',signin:'Se connecter',logout:'Se déconnecter',participants:'Participants',firstname:'Prénom',cc:'Indicatif pour les numéros en 0',add:'Ajouter',paste:'Coller une liste',exclusions:'Exclusions',p1:'Personne 1',p2:'Personne 2',link:'Lier',noRepeat:"Pas la même personne que l'an dernier",draw:'Tirage',grp:'Nom du groupe',bud:'Budget (ex. 25 €)',dat:"Date de l'échange",yrA:'Année du tirage',gif:"Lien d'un GIF (facultatif, ex. giphy.com/…)",drawB:'Lancer le tirage',redo:'Refaire le tirage',yes:'Oui',no:'Non',send:'Envoi',hist:'Historique (année précédente seulement)',phoneQ:'numéro ?',remove:'Retirer',noDraw:'Pas encore de tirage pour',sent:'envoyés',undo:'annuler',parts:'participants',del:'Supprimer',sure:'Sûr ?',yrOpt:'Tirage',noHist:'Aucun tirage enregistré.',errMin:'Il faut au moins 3 participants.',errDup:'Deux prénoms identiques : ajoutez une initiale.',errNone:'Aucun tirage possible avec ces règles. Retirez une exclusion ou décochez une option.',loginErr:'Email ou mot de passe incorrect.',
+ loading:'Chargement…',sOnline:'Enregistré en ligne',sErr:'Erreur de sauvegarde en ligne (copie locale gardée)',sReadErr:'Lecture en ligne impossible, copie locale affichée',sLocalMode:'Mode local : Supabase non configuré',sAccount:'Enregistré dans votre compte',sAccountYears:"Enregistré dans votre compte, d'année en année",sDevice:'Enregistré sur cet appareil',sDeviceOnly:'Enregistré sur cet appareil seulement',
+ hi:'Coucou {n} !',scroll:'Fais défiler vers le bas pour découvrir ta personne ⬇️',gives:'Tu offres un cadeau à : *{t}* 🎁',budget:'Budget : ',exch:'Échange : ',secret:"Chut, c'est secret 🤫",
+ jokes:["Le Père Noël a délégué, et c'est toi qui t'y colles 🎅",'Les lutins ont parlé. Aucune réclamation acceptée 🧝','Rudolph a fait le tirage avec son nez. Résultat ci-dessous 🦌','Rappel : les chaussettes sont interdites. Sauf si elles sont vraiment drôles 🧦','Le traîneau est chargé, il ne manque plus que ton cadeau 🛷',"Mission top secrète. Ce message ne s'autodétruira pas, mais toi tu te tais 🤐","Les rennes sont en grève, c'est toi qui livres cette année 🦌📦",'Le Grinch a essayé de truquer le tirage. Il a échoué 💚']},
+en:{tagline:"The easiest Secret Santa draw, with last year's history built in",login:'Sign in',pw:'Password',signin:'Sign in',logout:'Sign out',participants:'Participants',firstname:'First name',cc:'Country code for numbers starting with 0',add:'Add',paste:'Paste a list',exclusions:'Exclusions',p1:'Person 1',p2:'Person 2',link:'Link',noRepeat:'Not the same person as last year',draw:'Draw',grp:'Group name',bud:'Budget (e.g. €25)',dat:'Exchange date',yrA:'Draw year',gif:'GIF link (optional, e.g. giphy.com/…)',drawB:'Run the draw',redo:'Redo the draw for',yes:'Yes',no:'No',send:'Send',hist:'History (last year only)',phoneQ:'number?',remove:'Remove',noDraw:'No draw yet for',sent:'sent',undo:'undo',parts:'participants',del:'Delete',sure:'Sure?',yrOpt:'Draw',noHist:'No draw saved.',errMin:'You need at least 3 participants.',errDup:'Two identical names: add an initial.',errNone:'No valid draw with these rules. Remove an exclusion or untick an option.',loginErr:'Wrong email or password.',
+ loading:'Loading…',sOnline:'Saved online',sErr:'Online save failed (local copy kept)',sReadErr:'Could not read online data, showing local copy',sLocalMode:'Local mode: Supabase not configured',sAccount:'Saved to your account',sAccountYears:'Saved to your account, year after year',sDevice:'Saved on this device',sDeviceOnly:'Saved on this device only',
+ hi:'Hi {n}!',scroll:'Scroll down to find out who you got ⬇️',gives:"You're buying a gift for: *{t}* 🎁",budget:'Budget: ',exch:'Exchange: ',secret:"Shh, it's a secret 🤫",
+ jokes:['Santa delegated, and you drew the short straw 🎅','The elves have spoken. No complaints accepted 🧝','Rudolph ran the draw with his nose. Result below 🦌','Reminder: socks are banned. Unless they are really funny 🧦','The sleigh is loaded, it only needs your gift 🛷',"Top secret mission. This message won't self-destruct, but you keep quiet 🤐","The reindeer are on strike, you're delivering this year 🦌📦",'The Grinch tried to rig the draw. He failed 💚']}};
+let LANG=(()=>{try{const l=localStorage.getItem('santa-lang');if(l==='fr'||l==='en')return l}catch(e){}return /^fr/i.test(navigator.language||'')?'fr':'en'})();
+const t=k=>(I18N[LANG]||I18N.fr)[k]??k;
+let syncK='loading';
+const setSync=k=>{syncK=k;const el=document.getElementById('sync');if(el)el.textContent=t(k)};
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
+  const ph={nm:'firstname',pw:'pw',grp:'grp',bud:'bud',dat:'dat',gif:'gif'},ar={cc:'cc',exA:'p1',exB:'p2',yr:'yrA',grp:'grp',bud:'bud',dat:'dat',gif:'gif'};
+  for(const id in ph){const el=document.getElementById(id);if(el)el.placeholder=t(ph[id])}
+  for(const id in ar){const el=document.getElementById(id);if(el)el.setAttribute('aria-label',t(ar[id]))}
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
+  setSync(syncK);
+}
+const KEY='secret-santa-v2';
+const thisYear=new Date().getFullYear();
+const blank=()=>({people:[],ex:[],cc:'32',noRecip:false,noRepeat:true,grp:'',bud:'',dat:'',year:thisYear,history:{},sent:{},gifSet:true,gif:'https://giphy.com/gifs/AWBiy0I3U456uGb9DD'});
+let S=blank(),sb=null,uidAuth=null,saveT=null;
+const XK='santa';
+const enc=t=>'x:'+btoa(Array.from(new TextEncoder().encode(t),(b,i)=>String.fromCharCode(b^XK.charCodeAt(i%XK.length))).join(''));
+const dec=t=>String(t).startsWith('x:')?new TextDecoder().decode(Uint8Array.from(atob(t.slice(2)),(c,i)=>c.charCodeAt(0)^XK.charCodeAt(i%XK.length))):t;
+const key=n=>String(n).trim().toLowerCase();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const byId=id=>S.people.find(p=>p.id===id);
+const GIF='https://giphy.com/gifs/AWBiy0I3U456uGb9DD';
+const fix=d=>{const b=blank();d=d&&typeof d==='object'?d:{};for(const k in b)if(d[k]===undefined)d[k]=b[k];if(!d.gifSet){d.gif=d.gif||GIF;d.gifSet=true}return d};
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!sb||!uidAuth)return;
+  clearTimeout(saveT);saveT=setTimeout(async()=>{const {error}=await sb.from('santa_state').upsert({user_id:uidAuth,data:S,updated_at:new Date().toISOString()});setSync(error?'sErr':'sOnline')},500);
+}
+
+function norm(raw){
+  let s=String(raw||'').replace(/[\s.\-()\/]/g,'');
+  if(!s)return null;
+  if(s.startsWith('00'))s='+'+s.slice(2);
+  else if(s.startsWith('0'))s='+'+S.cc+s.slice(1);
+  else if(!s.startsWith('+'))s='+'+s;
+  return /^\+\d{8,15}$/.test(s)?s:null;
+}
+const pretty=n=>n.replace(/^(\+\d{2,3})(\d{3})(\d{2})(\d{2})(\d+)$/,'$1 $2 $3 $4 $5');
+
+function renderPeople(){
+  $('cnt').textContent=S.people.length?'· '+S.people.length:'';
+  $('people').innerHTML=S.people.map(p=>{const n=norm(p.phone);return `<li class="tag"><span class="n">${esc(p.name)}</span><span class="p ${n?'':'bad'}">${n?esc(pretty(n)):t('phoneQ')}</span><button class="x" data-del="${esc(p.id)}" aria-label="${esc(t('remove'))} ${esc(p.name)}">×</button></li>`}).join('');
+  const opts='<option value="">—</option>'+S.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('exA').innerHTML=opts;$('exB').innerHTML=opts;
+  S.ex=S.ex.filter(([a,b])=>byId(a)&&byId(b));
+  $('ex').innerHTML=S.ex.map(([a,b],i)=>`<li class="tag"><span class="n">${esc(byId(a).name)} ↔ ${esc(byId(b).name)}</span><button class="x" data-unex="${i}" aria-label="${esc(t('remove'))}">×</button></li>`).join('');
+}
+
+function message(giver,target,i){
+  const L=[`🎄✨ Secret Santa${S.grp?' '+S.grp:''} ${S.year} ✨🎄`,t('hi').replace('{n}',giver),t('jokes')[(i+S.year)%8],'',t('scroll')];
+  for(let i=0;i<24;i++)L.push('.');
+  L.push(t('gives').replace('{t}',target));
+  if(S.bud)L.push(t('budget')+S.bud);
+  if(S.dat)L.push(t('exch')+S.dat);
+  L.push('',t('secret'));
+  let g=(S.gif||'').trim();if(g&&!/^https?:\/\//.test(g))g='https://'+g;
+  if(/^https?:\/\/[^\s.]+\.\S+$/.test(g))L.push('',g);
+  return L.join('\n');
+}
+
+function renderSend(){
+  const d=S.history[S.year];
+  $('sendY').textContent=d?'· '+S.year:'';
+  const box=$('sendBox');
+  if(!d){box.innerHTML='<div class="empty">'+esc(t('noDraw'))+' '+S.year+'.</div>'}
+  else{
+    const rows=d.pairs,sent=S.sent[S.year]||{},done=rows.filter(r=>sent[key(r.g)]).length;
+    box.innerHTML=`<div class="prog"><i style="width:${done/rows.length*100}%"></i></div><div class="mute">${done}/${rows.length} ${esc(t('sent'))}</div><ul class="tags">`+rows.map((r,i)=>{
+      const n=norm(r.phone),ok=sent[key(r.g)];
+      return `<li class="tag ${ok?'done':''}"><span class="n">${esc(r.g)}${ok?' ✓':''}</span>${ok?`<button class="undo" data-undo="${i}">${esc(t('undo'))}</button>`:''}${n?`<a class="wa" href="${esc('https://wa.me/'+n.slice(1)+'?text='+encodeURIComponent(message(r.g,dec(r.t),i)))}" target="_blank" rel="noopener" data-mark="${i}">WhatsApp</a>`:'<span class="p bad">'+esc(t('phoneQ'))+'</span>'}</li>`}).join('')+'</ul>';
+  }
+  const ys=Object.keys(S.history).sort((a,b)=>b-a);
+  $('hist').innerHTML=ys.map(y=>`<li class="tag"><span class="n">${esc(y)} · ${S.history[y].pairs.length} ${esc(t('parts'))}</span><button class="x" data-dely="${esc(y)}" aria-label="${esc(t('del'))} ${esc(y)}">×</button></li>`).join('')||'<li class="mute">'+esc(t('noHist'))+'</li>';
+}
+
+function renderYears(){
+  const ys=new Set([thisYear,thisYear+1,...Object.keys(S.history).map(Number)]);
+  $('yr').innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option value="${y}">${esc(t('yrOpt'))} ${y}</option>`).join('');
+  $('yr').value=S.year;
+}
+
+function render(){
+  applyLang();
+  renderPeople();renderYears();
+  ['grp','bud','dat','gif'].forEach(k=>{if(document.activeElement!==$(k))$(k).value=S[k]||''});
+  $('cc').value=S.cc;$('noRepeat').checked=!!S.noRepeat;
+  renderSend();
+}
+
+function draw(){
+  const P=S.people,n=P.length;
+  const bad=new Set();S.ex.forEach(([a,b])=>{bad.add(a+'|'+b);bad.add(b+'|'+a)});
+  const prev=S.noRepeat&&S.history[S.year-1]?S.history[S.year-1].pairs:[];
+  prev.forEach(r=>{const g=P.find(p=>key(p.name)===key(r.g)),t=P.find(p=>key(p.name)===key(dec(r.t)));if(g&&t)bad.add(g.id+'|'+t.id)});
+  const ids=P.map(p=>p.id),order=[...ids].sort(()=>Math.random()-.5),used=new Set(),res={};
+  let steps=0;
+  const ok=(g,r)=>g!==r&&!used.has(r)&&!bad.has(g+'|'+r);
+  const go=i=>{
+    if(++steps>200000)return false;
+    if(i===n)return true;
+    const g=order[i];
+    for(const r of [...ids].sort(()=>Math.random()-.5)){
+      if(!ok(g,r))continue;
+      res[g]=r;used.add(r);
+      if(go(i+1))return true;
+      delete res[g];used.delete(r);
+    }
+    return false;
+  };
+  return go(0)?res:null;
+}
+
+function doDraw(){
+  $('err').textContent='';
+  if(S.people.length<3){$('err').textContent=t('errMin');return}
+  const names=S.people.map(p=>key(p.name));
+  if(new Set(names).size!==names.length){$('err').textContent=t('errDup');return}
+  const r=draw();
+  if(!r){$('err').textContent=t('errNone');return}
+  S.history[S.year]={pairs:S.people.map(p=>({g:p.name,phone:p.phone,t:enc(byId(r[p.id]).name)}))};
+  S.sent[S.year]={};
+  for(const y of Object.keys(S.history))if(+y<S.year-1){delete S.history[y];delete S.sent[y]}
+  render();save();
+  $('sendBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+$('addF').addEventListener('submit',e=>{e.preventDefault();const name=$('nm').value.trim();if(!name)return;
+  S.people.push({id:uid(),name,phone:$('ph').value.trim()});$('nm').value='';$('ph').value='';$('nm').focus();render();save()});
+$('bulkB').addEventListener('click',()=>{$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const m=l.split(/[,;\t]/);S.people.push({id:uid(),name:m[0].trim(),phone:m.slice(1).join('').trim()})});$('bulk').value='';render();save()});
+$('people').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.people=S.people.filter(p=>p.id!==id);render();save()});
+$('exF').addEventListener('submit',e=>{e.preventDefault();const a=$('exA').value,b=$('exB').value;if(!a||!b||a===b)return;
+  if(!S.ex.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a)))S.ex.push([a,b]);render();save()});
+$('ex').addEventListener('click',e=>{const i=e.target.dataset.unex;if(i==null)return;S.ex.splice(+i,1);render();save()});
+$('noRepeat').addEventListener('change',e=>{S.noRepeat=e.target.checked;save()});
+$('cc').addEventListener('change',e=>{S.cc=e.target.value;render();save()});
+$('yr').addEventListener('change',e=>{S.year=+e.target.value;$('redoAsk').hidden=true;render();save()});
+['grp','bud','dat','gif'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;renderSend();save()}));
+$('drawB').addEventListener('click',()=>{if(S.history[S.year]){$('redoY').textContent=S.year;$('redoAsk').hidden=false;return}doDraw()});
+$('redoYes').addEventListener('click',()=>{$('redoAsk').hidden=true;doDraw()});
+$('redoNo').addEventListener('click',()=>{$('redoAsk').hidden=true});
+$('sendBox').addEventListener('click',e=>{
+  const t=e.target.closest('[data-mark],[data-undo]');if(!t)return;
+  const pairs=S.history[S.year].pairs,s=S.sent[S.year]=S.sent[S.year]||{};
+  if(t.dataset.mark!=null){s[key(pairs[+t.dataset.mark].g)]=true;setTimeout(()=>{renderSend();save()},300)}
+  else{delete s[key(pairs[+t.dataset.undo].g)];renderSend();save()}
+});
+$('hist').addEventListener('click',e=>{const y=e.target.dataset.dely;if(!y)return;
+  if(e.target.dataset.sure){delete S.history[y];delete S.sent[y];render();save()}
+  else{e.target.dataset.sure='1';e.target.textContent=t('sure');e.target.style.width='auto';e.target.style.fontSize='14px'}});
+
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem('santa-lang',LANG)}catch(e){}render()}));
+try{const l=JSON.parse(localStorage.getItem(KEY));if(l)S=fix(l)}catch(e){}
+applyLang();
+const C=window.SANTA_CONFIG||{};C.key=C.publishableKey||C.anonKey;
+const show=v=>{$('login').hidden=v!=='login';$('app').hidden=v!=='app';$('logout').hidden=v!=='app'||!sb};
+async function loadRemote(user){
+  uidAuth=user.id;show('app');setSync('loading');
+  const {data,error}=await sb.from('santa_state').select('data').eq('user_id',uidAuth).maybeSingle();
+  if(error){setSync('sReadErr');render();return}
+  if(data&&data.data&&Array.isArray(data.data.people)){S=fix(data.data);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  else if(S.people.length||Object.keys(S.history).length)save();
+  render();setSync('sOnline');
+}
+if(!C.url||!C.key||/VOTRE/.test(C.url+C.key)||!window.supabase){
+  show('app');render();setSync('sLocalMode');
+}else{
+  sb=window.supabase.createClient(C.url,C.key);
+  sb.auth.getSession().then(({data})=>{if(data.session)loadRemote(data.session.user);else show('login')});
+  $('login').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='';
+    const {data,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+    if(error){$('lerr').textContent=t('loginErr');return}
+    $('pw').value='';loadRemote(data.user)});
+  $('logout').addEventListener('click',async()=>{await sb.auth.signOut();uidAuth=null;S=blank();try{localStorage.removeItem(KEY)}catch(e){}show('login')});
+}
+}
+</script>
+</body>
+</html>

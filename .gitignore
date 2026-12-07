@@ -1,0 +1,22 @@
+# System files / Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / Éditeurs
+.vscode/
+.idea/
+*.swp
+
+# Secrets: never commit a Supabase secret key (sb_secret_...)
+# Secrets : ne jamais committer de clé secrète Supabase (sb_secret_...)
+.env
+.env.*
+*.local.js
+
+# Personal data: participant or draw exports
+# Données personnelles : exports de participants ou de tirages
+*.csv
+*.json
+export*/
+backup*/
