@@ -2,6 +2,13 @@
 
 **[English](#english) · [Français](#français)**
 
+<p align="center">
+  <img src="screenshots/admin.png" alt="Organiser view / Vue organisatrice" width="420">
+  &nbsp;&nbsp;
+  <img src="screenshots/reveal.png" alt="What each friend sees / Ce que voit chaque ami" width="260">
+</p>
+<p align="center"><sub>Left: the organiser's page · Right: what each friend sees after tapping the WhatsApp link<br>À gauche : la page de l'organisatrice · À droite : ce que voit chaque ami en ouvrant le lien WhatsApp<br><i>Demo data / Données fictives</i></sub></p>
+
 ---
 
 ## English
@@ -12,7 +19,7 @@ A Secret Santa draw run by a single organiser:
 - you link couples so they can't draw each other;
 - nobody gets the same person two years in a row;
 - everyone gets their result on WhatsApp, one click per person;
-- the organiser never sees who drew whom: the name is hidden at the bottom of the message and scrambled in the database;
+- the organiser never sees who drew whom: the message only holds a link, and each friend reveals their person on a page of their own;
 - interface and messages in English or French (FR / EN buttons).
 
 A static page (HTML + JS) hosted on GitHub Pages, with data stored in Supabase.
@@ -63,7 +70,7 @@ Tirage au sort de Secret Santa géré par une seule personne :
 - on lie les couples pour qu'ils ne se tirent pas ;
 - d'une année à l'autre, personne ne retire la même personne ;
 - chacun reçoit son résultat par WhatsApp, en un clic par personne ;
-- l'organisatrice ne voit jamais qui a tiré qui : le nom est caché en bas du message et brouillé dans la base ;
+- l'organisatrice ne voit jamais qui a tiré qui : le message ne contient qu'un lien, et chaque ami découvre sa personne sur sa propre page ;
 - interface et messages en français ou en anglais (boutons FR / EN).
 
 Page statique (HTML + JS) hébergée sur GitHub Pages, données dans Supabase.
