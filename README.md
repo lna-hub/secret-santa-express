@@ -2,16 +2,17 @@
 
 **[English](#english) · [Français](#français)**
 
-<p align="center">
-  <img src="screenshots/admin.png" alt="Organiser view / Vue organisatrice" width="420">
-  &nbsp;&nbsp;
-  <img src="screenshots/reveal.png" alt="What each friend sees / Ce que voit chaque ami" width="260">
-</p>
-<p align="center"><sub>Left: the organiser's page · Right: what each friend sees after tapping the WhatsApp link<br>À gauche : la page de l'organisatrice · À droite : ce que voit chaque ami en ouvrant le lien WhatsApp<br><i>Demo data / Données fictives</i></sub></p>
 
 ---
 
 ## English
+
+<p align="center">
+  <img src="screenshots/admin-en.png" alt="Left: the organiser's page" width="420">
+  &nbsp;&nbsp;
+  <img src="screenshots/reveal-en.png" alt="Right: what each friend sees after tapping the WhatsApp link" width="260">
+</p>
+<p align="center"><sub>Left: the organiser's page · Right: what each friend sees after tapping the WhatsApp link<br><i>Demo data</i></sub></p>
 
 A Secret Santa draw run by a single organiser:
 
@@ -63,6 +64,13 @@ Keep the same spelling of first names from one year to the next: that is what pr
 ---
 
 ## Français
+
+<p align="center">
+  <img src="screenshots/admin.png" alt="À gauche : la page de l'organisatrice" width="420">
+  &nbsp;&nbsp;
+  <img src="screenshots/reveal.png" alt="À droite : ce que voit chaque ami en ouvrant le lien WhatsApp" width="260">
+</p>
+<p align="center"><sub>À gauche : la page de l'organisatrice · À droite : ce que voit chaque ami en ouvrant le lien WhatsApp<br><i>Données fictives</i></sub></p>
 
 Tirage au sort de Secret Santa géré par une seule personne :
 
