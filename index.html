@@ -58,6 +58,9 @@ input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;b
   <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
   <button class="primary" type="submit" data-t="signin">Se connecter</button>
   <div id="lerr" class="err" role="alert"></div>
+  <div class="mute" style="text-align:center;margin-top:8px" data-t="or">ou</div>
+  <button id="guestB" type="button" data-t="guest">Utiliser sans compte</button>
+  <div class="mute" style="text-align:center" data-t="guestHint">Tout reste enregistré dans ce navigateur, sur cet appareil.</div>
 </form>
 <main id="app" hidden>
 
@@ -143,6 +146,13 @@ textarea{width:100%;min-height:100px;font:inherit;font-size:16px;border:1.5px so
   <div id="sendBox"></div>
   <details class="hist"><summary data-t="hist">Historique (année précédente seulement)</summary><ul id="hist" class="tags"></ul></details>
   <div id="sync" class="mute" style="margin-top:14px">Chargement…</div>
+  <details id="pwBox" hidden><summary data-t="chPw">Changer mon mot de passe</summary>
+    <form id="pwF" class="row" style="margin-top:8px">
+      <input id="npw" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="primary" type="submit" data-t="savePw">Enregistrer</button>
+    </form>
+    <div id="pwMsg" class="mute" role="status" style="margin-top:6px"></div>
+  </details>
 </div></section>
 </main>
 
@@ -180,11 +190,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const I18N={
 fr:{tagline:"Le plus pratique des tirages au sort, avec l'historique de l'année précédente",login:'Connexion',pw:'Mot de passe',signin:'Se connecter',logout:'Se déconnecter',participants:'Participants',firstname:'Prénom',cc:'Indicatif pour les numéros en 0',add:'Ajouter',paste:'Coller une liste',exclusions:'Exclusions',p1:'Personne 1',p2:'Personne 2',link:'Lier',noRepeat:"Pas la même personne que l'an dernier",draw:'Tirage',grp:'Nom du groupe',bud:'Budget (ex. 25 €)',dat:"Date de l'échange",yrA:'Année du tirage',gif:"Lien d'un GIF (facultatif, ex. giphy.com/…)",drawB:'Lancer le tirage',redo:'Refaire le tirage',yes:'Oui',no:'Non',send:'Envoi',hist:'Historique (année précédente seulement)',phoneQ:'numéro ?',remove:'Retirer',noDraw:'Pas encore de tirage pour',sent:'envoyés',undo:'annuler',parts:'participants',del:'Supprimer',sure:'Sûr ?',yrOpt:'Tirage',noHist:'Aucun tirage enregistré.',errMin:'Il faut au moins 3 participants.',errDup:'Deux prénoms identiques : ajoutez une initiale.',errNone:'Aucun tirage possible avec ces règles. Retirez une exclusion ou décochez une option.',loginErr:'Email ou mot de passe incorrect.',
  loading:'Chargement…',sOnline:'Enregistré en ligne',sErr:'Erreur de sauvegarde en ligne (copie locale gardée)',sReadErr:'Lecture en ligne impossible, copie locale affichée',sLocalMode:'Mode local : Supabase non configuré',sAccount:'Enregistré dans votre compte',sAccountYears:"Enregistré dans votre compte, d'année en année",sDevice:'Enregistré sur cet appareil',sDeviceOnly:'Enregistré sur cet appareil seulement',
- hi:'Coucou {n} !',rvLink:'Découvre à qui tu offres un cadeau ici :',rvBtn:'Découvrir ma personne',rvGives:'Tu offres un cadeau à',rvBad:'Ce lien est incomplet. Demande-le à nouveau à l\'organisatrice.',budget:'Budget : ',exch:'Échange : ',secret:"Chut, c'est secret 🤫",
+ hi:'Coucou {n} !',rvLink:'Découvre à qui tu offres un cadeau ici :',rvBtn:'Découvrir ma personne',rvGives:'Tu offres un cadeau à',or:'ou',guest:'Utiliser sans compte',guestHint:'Tout reste enregistré dans ce navigateur, sur cet appareil.',exitGuest:'Quitter le mode sans compte',sGuest:'Mode sans compte : enregistré seulement dans ce navigateur',chPw:'Changer mon mot de passe',newPw:'Nouveau mot de passe (8 caractères min.)',savePw:'Enregistrer',pwOk:'Mot de passe changé ✓',pwErr:'Impossible de changer le mot de passe. Réessaie.',rvBad:'Ce lien est incomplet. Demande-le à nouveau à l\'organisatrice.',budget:'Budget : ',exch:'Échange : ',secret:"Chut, c'est secret 🤫",
  jokes:["Le Père Noël a délégué, et c'est toi qui t'y colles 🎅",'Les lutins ont parlé. Aucune réclamation acceptée 🧝','Rudolph a fait le tirage avec son nez. Résultat ci-dessous 🦌','Rappel : les chaussettes sont interdites. Sauf si elles sont vraiment drôles 🧦','Le traîneau est chargé, il ne manque plus que ton cadeau 🛷',"Les rennes sont en grève, c'est toi qui livres cette année 🦌📦",'Le Grinch a essayé de truquer le tirage. Il a échoué 💚','Les lutins ont fait des heures sup pour ce tirage, ne les déçois pas 🧝','Tu as été plutôt sage cette année, voici ta mission 🎁','Les cadeaux qui font rire valent double cette année 😄']},
 en:{tagline:"The easiest Secret Santa draw, with last year's history built in",login:'Sign in',pw:'Password',signin:'Sign in',logout:'Sign out',participants:'Participants',firstname:'First name',cc:'Country code for numbers starting with 0',add:'Add',paste:'Paste a list',exclusions:'Exclusions',p1:'Person 1',p2:'Person 2',link:'Link',noRepeat:'Not the same person as last year',draw:'Draw',grp:'Group name',bud:'Budget (e.g. €25)',dat:'Exchange date',yrA:'Draw year',gif:'GIF link (optional, e.g. giphy.com/…)',drawB:'Run the draw',redo:'Redo the draw for',yes:'Yes',no:'No',send:'Send',hist:'History (last year only)',phoneQ:'number?',remove:'Remove',noDraw:'No draw yet for',sent:'sent',undo:'undo',parts:'participants',del:'Delete',sure:'Sure?',yrOpt:'Draw',noHist:'No draw saved.',errMin:'You need at least 3 participants.',errDup:'Two identical names: add an initial.',errNone:'No valid draw with these rules. Remove an exclusion or untick an option.',loginErr:'Wrong email or password.',
  loading:'Loading…',sOnline:'Saved online',sErr:'Online save failed (local copy kept)',sReadErr:'Could not read online data, showing local copy',sLocalMode:'Local mode: Supabase not configured',sAccount:'Saved to your account',sAccountYears:'Saved to your account, year after year',sDevice:'Saved on this device',sDeviceOnly:'Saved on this device only',
- hi:'Hi {n}!',rvLink:'Find out who you are buying a gift for here:',rvBtn:'Reveal my person',rvGives:"You're buying a gift for",rvBad:'This link is incomplete. Ask the organiser to send it again.',budget:'Budget: ',exch:'Exchange: ',secret:"Shh, it's a secret 🤫",
+ hi:'Hi {n}!',rvLink:'Find out who you are buying a gift for here:',rvBtn:'Reveal my person',rvGives:"You're buying a gift for",or:'or',guest:'Use without an account',guestHint:'Everything stays saved in this browser, on this device.',exitGuest:'Leave guest mode',sGuest:'Guest mode: saved in this browser only',chPw:'Change my password',newPw:'New password (8 characters min.)',savePw:'Save',pwOk:'Password changed ✓',pwErr:'Could not change the password. Try again.',rvBad:'This link is incomplete. Ask the organiser to send it again.',budget:'Budget: ',exch:'Exchange: ',secret:"Shh, it's a secret 🤫",
  jokes:['Santa delegated, and you drew the short straw 🎅','The elves have spoken. No complaints accepted 🧝','Rudolph ran the draw with his nose. Result below 🦌','Reminder: socks are banned. Unless they are really funny 🧦','The sleigh is loaded, it only needs your gift 🛷',"The reindeer are on strike, you're delivering this year 🦌📦",'The Grinch tried to rig the draw. He failed 💚',"The elves worked overtime for this draw, don't let them down 🧝","You've been pretty good this year, here's your mission 🎁",'Funny gifts count double this year 😄']}};
 let LANG=(()=>{try{const l=localStorage.getItem('santa-lang');if(l==='fr'||l==='en')return l}catch(e){}return /^fr/i.test(navigator.language||'')?'fr':'en'})();
 const t=k=>(I18N[LANG]||I18N.fr)[k]??k;
@@ -193,13 +203,13 @@ const setSync=k=>{syncK=k;const el=document.getElementById('sync');if(el)el.text
 function applyLang(){
   document.documentElement.lang=LANG;
   document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
-  const ph={nm:'firstname',pw:'pw',grp:'grp',bud:'bud',dat:'dat',gif:'gif'},ar={cc:'cc',exA:'p1',exB:'p2',yr:'yrA',grp:'grp',bud:'bud',dat:'dat',gif:'gif'};
+  const ph={npw:'newPw',nm:'firstname',pw:'pw',grp:'grp',bud:'bud',dat:'dat',gif:'gif'},ar={cc:'cc',exA:'p1',exB:'p2',yr:'yrA',grp:'grp',bud:'bud',dat:'dat',gif:'gif'};
   for(const id in ph){const el=document.getElementById(id);if(el)el.placeholder=t(ph[id])}
   for(const id in ar){const el=document.getElementById(id);if(el)el.setAttribute('aria-label',t(ar[id]))}
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
   setSync(syncK);
 }
-const KEY='secret-santa-v2';
+const KEY='secret-santa-v2',GKEY='secret-santa-guest';let LKEY=KEY,GUEST=false;
 const thisYear=new Date().getFullYear();
 const blank=()=>({people:[],ex:[],cc:'32',noRecip:false,noRepeat:true,grp:'',bud:'',dat:'',year:thisYear,history:{},sent:{},gifSet:true,gif:'https://giphy.com/gifs/TheMidwestHub-shh-midwesthub-midwesthubtv-AWBiy0I3U456uGb9DD'});
 let S=blank(),sb=null,uidAuth=null,saveT=null;
@@ -214,7 +224,7 @@ const fix=d=>{const b=blank();d=d&&typeof d==='object'?d:{};for(const k in b)if(
   (d.people||[]).forEach(x=>{const ph=String(x.phone||'');if(ph&&!ph.trim().startsWith('+')){const n=norm(ph,d.cc);if(n)x.phone=n}});if(!d.gifSet){d.gif=d.gif||GIF;d.gifSet=true}if(d.gif==='https://giphy.com/gifs/AWBiy0I3U456uGb9DD')d.gif=GIF;return d};
 
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}
   if(!sb||!uidAuth)return;
   clearTimeout(saveT);saveT=setTimeout(async()=>{const {error}=await sb.from('santa_state').upsert({user_id:uidAuth,data:S,updated_at:new Date().toISOString()});setSync(error?'sErr':'sOnline')},500);
 }
@@ -379,7 +389,7 @@ if(RV){
 try{const l=JSON.parse(localStorage.getItem(KEY));if(l)S=fix(l)}catch(e){}
 applyLang();
 const C=window.SANTA_CONFIG||{};C.key=C.publishableKey||C.anonKey;
-const show=v=>{$('login').hidden=v!=='login';$('app').hidden=v!=='app';$('logout').hidden=v!=='app'||!sb};
+const show=v=>{$('login').hidden=v!=='login';$('app').hidden=v!=='app';$('logout').hidden=v!=='app'||!sb;$('pwBox').hidden=v!=='app'||!sb||GUEST;$('logout').dataset.t=GUEST?'exitGuest':'logout';$('logout').textContent=t($('logout').dataset.t)};
 async function loadRemote(user){
   uidAuth=user.id;show('app');setSync('loading');
   const {data,error}=await sb.from('santa_state').select('data').eq('user_id',uidAuth).maybeSingle();
@@ -392,12 +402,21 @@ if(!C.url||!C.key||/VOTRE/.test(C.url+C.key)||!window.supabase){
   show('app');render();setSync('sLocalMode');
 }else{
   sb=window.supabase.createClient(C.url,C.key);
-  sb.auth.getSession().then(({data})=>{if(data.session)loadRemote(data.session.user);else show('login')});
+  const startGuest=()=>{GUEST=true;LKEY=GKEY;try{localStorage.setItem('santa-guest','1')}catch(e){}
+    S=blank();try{const l=JSON.parse(localStorage.getItem(GKEY));if(l)S=fix(l)}catch(e){}
+    show('app');render();setSync('sGuest')};
+  let wantGuest=false;try{wantGuest=localStorage.getItem('santa-guest')==='1'}catch(e){}
+  $('guestB').addEventListener('click',startGuest);
+  sb.auth.getSession().then(({data})=>{if(data.session)loadRemote(data.session.user);else if(wantGuest)startGuest();else show('login')});
   $('login').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='';
     const {data,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
     if(error){$('lerr').textContent=t('loginErr');return}
-    $('pw').value='';loadRemote(data.user)});
-  $('logout').addEventListener('click',async()=>{await sb.auth.signOut();uidAuth=null;S=blank();try{localStorage.removeItem(KEY)}catch(e){}show('login')});
+    $('pw').value='';GUEST=false;LKEY=KEY;try{localStorage.removeItem('santa-guest')}catch(e){}loadRemote(data.user)});
+  $('pwF').addEventListener('submit',async e=>{e.preventDefault();const v=$('npw').value;if(v.length<8)return;
+    const {error}=await sb.auth.updateUser({password:v});$('pwMsg').textContent=t(error?'pwErr':'pwOk');if(!error){$('npw').value='';}});
+  $('logout').addEventListener('click',async()=>{
+    if(GUEST){GUEST=false;LKEY=KEY;try{localStorage.removeItem('santa-guest')}catch(e){}S=blank();show('login');return}
+    await sb.auth.signOut();uidAuth=null;S=blank();try{localStorage.removeItem(KEY)}catch(e){}show('login')});
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem('santa-lang',LANG)}catch(e){}render()}));
 }

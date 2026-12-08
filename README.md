@@ -21,7 +21,8 @@ A Secret Santa draw run by a single organiser:
 - nobody gets the same person two years in a row;
 - everyone gets their result on WhatsApp, one click per person;
 - the organiser never sees who drew whom: the message only holds a link, and each friend reveals their person on a page of their own;
-- interface and messages in English or French (FR / EN buttons).
+- interface and messages in English or French (FR / EN buttons);
+- **guest mode**: friends can use the site without an account, with everything saved in their own browser.
 
 A static page (HTML + JS) hosted on GitHub Pages, with data stored in Supabase.
 
@@ -79,7 +80,8 @@ Tirage au sort de Secret Santa géré par une seule personne :
 - d'une année à l'autre, personne ne retire la même personne ;
 - chacun reçoit son résultat par WhatsApp, en un clic par personne ;
 - l'organisatrice ne voit jamais qui a tiré qui : le message ne contient qu'un lien, et chaque ami découvre sa personne sur sa propre page ;
-- interface et messages en français ou en anglais (boutons FR / EN).
+- interface et messages en français ou en anglais (boutons FR / EN) ;
+- **mode sans compte** : vos amis peuvent utiliser le site sans compte, tout est enregistré dans leur propre navigateur.
 
 Page statique (HTML + JS) hébergée sur GitHub Pages, données dans Supabase.
 
